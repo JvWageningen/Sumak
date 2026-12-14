@@ -1,0 +1,19 @@
+name: sumak-public
+services:
+  sumak:
+    build: .
+    network_mode: host
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - library:/data
+    environment:
+      LLM_URL: ${LLM_URL:-http://127.0.0.1:8080/v1}
+      MODEL: ${MODEL:-local-model}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      WOL_MAC: ${WOL_MAC:-}
+      WOL_BROADCAST: ${WOL_BROADCAST:-}
+      SUMAK_OWNER: ${SUMAK_OWNER:-Owner}
+volumes:
+  library:

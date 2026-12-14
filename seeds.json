@@ -1,0 +1,213 @@
+[
+  {
+    "art": "udon",
+    "title": "Udon met chiliolie en sesam",
+    "category": "Dinner",
+    "minutes": 15,
+    "servings": 2,
+    "ingredients": [
+      {
+        "qty": 400.0,
+        "unit": "g",
+        "name": "verse udon",
+        "grams": null
+      },
+      {
+        "qty": 2.0,
+        "unit": "",
+        "name": "bosuitjes",
+        "grams": null
+      },
+      {
+        "qty": 1.0,
+        "unit": "",
+        "name": "teen knoflook",
+        "grams": null
+      },
+      {
+        "qty": 1.5,
+        "unit": "tbsp",
+        "name": "krokante chiliolie",
+        "grams": 21.0
+      },
+      {
+        "qty": 1.0,
+        "unit": "tbsp",
+        "name": "sojasaus",
+        "grams": 16.0
+      },
+      {
+        "qty": 2.0,
+        "unit": "tsp",
+        "name": "rijstazijn",
+        "grams": 10.0
+      },
+      {
+        "qty": 1.0,
+        "unit": "tsp",
+        "name": "bruine suiker",
+        "grams": 4.0
+      },
+      {
+        "qty": 1.0,
+        "unit": "tbsp",
+        "name": "geroosterd sesamzaad",
+        "grams": 9.0
+      }
+    ],
+    "steps": [
+      "Snijd de bosui in ringetjes en rasp de knoflook. Meng het wit van de bosui met de knoflook, chiliolie, sojasaus, azijn en suiker.",
+      "Kook de udon volgens de aanwijzingen op de verpakking. Bewaar wat kookwater en giet de noedels af.",
+      "Schep de hete udon om met de saus. Roer er een scheutje kookwater door tot de saus mooi glanst. Bestrooi met sesam en het groen van de bosui."
+    ]
+  },
+  {
+    "art": "komkommer",
+    "title": "Gekneusde komkommer met pinda’s",
+    "category": "Side",
+    "minutes": 10,
+    "servings": 2,
+    "ingredients": [
+      {
+        "qty": 1.0,
+        "unit": "",
+        "name": "komkommer",
+        "grams": null
+      },
+      {
+        "qty": 0.25,
+        "unit": "tsp",
+        "name": "fijn zout",
+        "grams": 1.5
+      },
+      {
+        "qty": 1.0,
+        "unit": "tbsp",
+        "name": "sojasaus",
+        "grams": 16.0
+      },
+      {
+        "qty": 1.0,
+        "unit": "tbsp",
+        "name": "zwarte rijstazijn",
+        "grams": 15.0
+      },
+      {
+        "qty": 2.0,
+        "unit": "tsp",
+        "name": "chiliolie",
+        "grams": 9.0
+      },
+      {
+        "qty": 1.0,
+        "unit": "",
+        "name": "teen knoflook",
+        "grams": null
+      },
+      {
+        "qty": 25.0,
+        "unit": "g",
+        "name": "geroosterde pinda’s",
+        "grams": null
+      },
+      {
+        "qty": 10.0,
+        "unit": "g",
+        "name": "koriander",
+        "grams": null
+      }
+    ],
+    "steps": [
+      "Kneus de komkommer voorzichtig met een deegroller en scheur in hapklare stukken. Meng met het zout en laat even uitlekken.",
+      "Rasp de knoflook en klop met de sojasaus, azijn en chiliolie tot een dressing.",
+      "Schep de komkommer om met de dressing. Hak de pinda’s grof en strooi ze met de koriander over de salade."
+    ]
+  },
+  {
+    "art": "aubergine",
+    "title": "Aubergine met tahin en granaatappel",
+    "category": "Dinner",
+    "minutes": 40,
+    "servings": 2,
+    "ingredients": [
+      {
+        "qty": 2.0,
+        "unit": "",
+        "name": "aubergines",
+        "grams": null
+      },
+      {
+        "qty": 2.0,
+        "unit": "tbsp",
+        "name": "olijfolie",
+        "grams": 27.0
+      },
+      {
+        "qty": 1.0,
+        "unit": "tsp",
+        "name": "gemalen komijn",
+        "grams": 2.0
+      },
+      {
+        "qty": 0.5,
+        "unit": "tsp",
+        "name": "fijn zout",
+        "grams": 3.0
+      },
+      {
+        "qty": 50.0,
+        "unit": "g",
+        "name": "tahin",
+        "grams": null
+      },
+      {
+        "qty": 1.0,
+        "unit": "",
+        "name": "citroen",
+        "grams": null
+      },
+      {
+        "qty": 1.0,
+        "unit": "",
+        "name": "teen knoflook",
+        "grams": null
+      },
+      {
+        "qty": 40.0,
+        "unit": "ml",
+        "name": "koud water",
+        "grams": null
+      },
+      {
+        "qty": 60.0,
+        "unit": "g",
+        "name": "granaatappelpitjes",
+        "grams": null
+      },
+      {
+        "qty": 25.0,
+        "unit": "g",
+        "name": "pistachenoten",
+        "grams": null
+      },
+      {
+        "qty": 10.0,
+        "unit": "g",
+        "name": "platte peterselie",
+        "grams": null
+      },
+      {
+        "qty": 1.0,
+        "unit": "tsp",
+        "name": "sumak",
+        "grams": 2.0
+      }
+    ],
+    "steps": [
+      "Verwarm de oven voor op 220 °C. Halveer de aubergines in de lengte en kerf het vruchtvlees kruislings in zonder de schil te raken.",
+      "Meng de olijfolie met komijn en zout. Bestrijk de snijkanten en rooster de aubergines met de snijkant naar boven in 30–35 minuten goudbruin en zacht.",
+      "Klop de tahin met het sap van de citroen en de geraspte knoflook. Voeg al kloppend beetje bij beetje het koude water toe tot de saus romig is.",
+      "Lepel de saus over de warme aubergines. Verdeel de granaatappelpitjes, grof gehakte pistachenoten, peterselie en sumak erover."
+    ]
+  }
+]

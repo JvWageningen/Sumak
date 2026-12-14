@@ -1,0 +1,15 @@
+*
+!requirements.txt
+!static
+!static/*
+!server.py
+!seeds.json
+!kitchen.py
+!market.py
+
+!accounts.py
+!discover.py
+!imports.py
+!photos.py
+!static/examples/*
+!rice.py
