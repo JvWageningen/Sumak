@@ -115,4 +115,8 @@ node quantities.test.cjs
 
 ## Licentie
 
-De broncode is beschikbaar voor niet-commercieel gebruik onder de [PolyForm Noncommercial License 1.0.0](LICENSE). Dit is een source-available project. Het geeft geen toestemming voor commercieel gebruik. Rechten op externe recepten, afbeeldingen, productgegevens en software van derden blijven bij hun respectieve rechthebbenden.
+Sumak valt onder de [GNU Affero General Public License, uitsluitend versie 3](LICENSE) (`AGPL-3.0-only`).
+
+Je mag Sumak gebruiken, aanpassen en verspreiden, ook voor commerciële doeleinden. Als je een aangepaste versie via een netwerk aanbiedt, moet je alle gebruikers die er via dat netwerk mee werken duidelijk de mogelijkheid bieden om de bijbehorende broncode gratis te downloaden. De volledige voorwaarden staan in het licentiebestand.
+
+Rechten op externe recepten, afbeeldingen, productgegevens en software van derden blijven bij hun respectieve rechthebbenden.
