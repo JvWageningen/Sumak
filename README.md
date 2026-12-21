@@ -120,3 +120,20 @@ Sumak valt onder de [GNU Affero General Public License, uitsluitend versie 3](LI
 Je mag Sumak gebruiken, aanpassen en verspreiden, ook voor commerciële doeleinden. Als je een aangepaste versie via een netwerk aanbiedt, moet je alle gebruikers die er via dat netwerk mee werken duidelijk de mogelijkheid bieden om de bijbehorende broncode gratis te downloaden. De volledige voorwaarden staan in het licentiebestand.
 
 Rechten op externe recepten, afbeeldingen, productgegevens en software van derden blijven bij hun respectieve rechthebbenden.
+
+## Developer verification
+
+Run `bash scripts/verify.sh` from a Git checkout with Python 3.12 and Node.js.
+Git Bash works on Windows. The offline check reads release metadata and compiles
+tracked Python sources without starting the application.
+
+After setting up the development environment, `bash scripts/verify.sh --full` also runs
+
+```bash
+python -m unittest tests
+node quantities.test.cjs
+```
+
+Identify builds by Git commit and tag stable releases with a semantic version. Record user-visible changes in CHANGELOG.md.
+
+Test concurrent edits using separate temporary accounts. Check recipe isolation and serving conversions. Keep model calls mocked and test migrations on a disposable library.
