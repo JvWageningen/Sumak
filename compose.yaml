@@ -10,8 +10,10 @@ services:
       - library:/data
     environment:
       LLM_URL: ${LLM_URL:-http://127.0.0.1:8080/v1}
-      MODEL: ${MODEL:-local-model}
+      MODEL: ${MODEL:-muse-glimmer-1.5-30b-96k}
       LLM_API_KEY: ${LLM_API_KEY:-}
+      ZAI_URL: ${ZAI_URL:-https://api.z.ai/api/coding/paas/v4}
+      ZAI_API_KEY: ${ZAI_API_KEY:-}
       WOL_MAC: ${WOL_MAC:-}
       WOL_BROADCAST: ${WOL_BROADCAST:-}
       SUMAK_OWNER: ${SUMAK_OWNER:-Owner}

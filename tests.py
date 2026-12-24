@@ -389,4 +389,42 @@ class RiceCooker(unittest.TestCase):
         self.assertTrue(saved['ingredients'][-1]['estimate'])
         self.assertNotIn(rice.MARK,str(saved))
 
+class ZaiProvider(unittest.TestCase):
+    def setUp(self):
+        self.client=app.test_client()
+        sign_up(self.client)
+    def post(self,data,route='settings'):
+        return self.client.post('/api/'+route,json=data,headers={'X-Sumak':'1'})
+    def test_defaults(self):
+        import server
+        with patch.dict(server.provider_tokens,{'ZAI':''}):
+            profiles=self.client.get('/api/settings').json['profiles']
+        self.assertEqual(profiles['local']['model'],server.model)
+        self.assertEqual(profiles['ZAI']['model'],'glm-5.3')
+        self.assertFalse(profiles['ZAI']['hasKey'])
+    def test_zai_draft_uses_coding_plan_endpoint(self):
+        self.assertEqual(self.post({'provider':'ZAI','model':'glm-5.3-flash','key':'zai-test'}).status_code,200)
+        recipe=self.client.get('/api/state').json['recipes'][0]
+        with patch('server.urllib.request.urlopen') as call:
+            call.return_value=io.BytesIO(json.dumps({'choices':[{'message':{'content':json.dumps(recipe)}}]}).encode())
+            res=self.post({'provider':'ZAI','text':'foo'},'draft')
+            self.assertEqual(res.status_code,200)
+            req=call.call_args.args[0]
+            self.assertEqual(req.full_url,'https://api.z.ai/api/coding/paas/v4/chat/completions')
+            self.assertEqual(req.get_header('Authorization'),'Bearer zai-test')
+            sent=json.loads(req.data)
+            self.assertEqual(sent['model'],'glm-5.3-flash')
+            self.assertEqual(sent['response_format'],{'type':'json_object'})
+            self.assertNotIn('temperature',sent)
+    def test_models_discovery(self):
+        self.post({'provider':'ZAI','model':'glm-5.3','key':'zai-test'})
+        with patch('server.urllib.request.urlopen') as call:
+            call.return_value=io.BytesIO(json.dumps({'data':[{'id':'glm-5.3'},{'id':'glm-5.3-flash'}]}).encode())
+            res=self.client.get('/api/models?provider=ZAI')
+            self.assertEqual(res.json,{'provider':'ZAI','models':['glm-5.3','glm-5.3-flash']})
+            req=call.call_args.args[0]
+            self.assertEqual(req.full_url,'https://api.z.ai/api/coding/paas/v4/models')
+            self.assertEqual(req.get_header('Authorization'),'Bearer zai-test')
+        self.assertEqual(self.client.get('/api/models?provider=Nope').status_code,400)
+
 if __name__=='__main__':unittest.main()

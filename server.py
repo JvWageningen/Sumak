@@ -11,8 +11,11 @@ app = Flask(__name__,static_url_path='')
 app.config['MAX_CONTENT_LENGTH']=6000000
 path=Path(os.getenv('DATA','data'))
 path.mkdir(exist_ok=True)
-model=os.getenv('MODEL','local-model')
+model=os.getenv('MODEL','muse-glimmer-1.5-30b-96k')
 url=os.getenv('LLM_URL','http://127.0.0.1:8080/v1').rstrip('/')
+zai_url=os.getenv('ZAI_URL','https://api.z.ai/api/coding/paas/v4').rstrip('/')
+provider_tokens={'local':os.getenv('LLM_API_KEY',''),'ZAI':os.getenv('ZAI_API_KEY','')}
+provider_defaults={'local':model,'ZAI':'glm-5.3'}
 def connect():
     db=sqlite3.connect(path/'library.sqlite',timeout=10)
     db.row_factory=sqlite3.Row
@@ -249,7 +252,6 @@ schema={'oneOf':[obj(title=string,category={'type':'string','enum':['Breakfast',
     phases=dict(type='array',minItems=1,items=obj(kind={'type':'string','enum':kinds},minutes=positive,steps=dict(type='array',items=string,minItems=1))),notes=string),obj(error=string)]}
 
 local=True
-token=os.getenv('LLM_API_KEY','')
 wake_lock=threading.Lock()
 
 def wake():
@@ -278,17 +280,17 @@ def wait_for_pc():
             time.sleep(4)
         raise TimeoutError('PC did not wake')
 
-providers={'local':url,'OpenAI':'https://api.openai.com/v1','Mistral':'https://api.mistral.ai/v1','OpenRouter':'https://openrouter.ai/api/v1'}
+providers={'local':url,'OpenAI':'https://api.openai.com/v1','Mistral':'https://api.mistral.ai/v1','OpenRouter':'https://openrouter.ai/api/v1','ZAI':zai_url}
 def config():
     row=g.db.execute('select * from ai where active=1 and member=?',(g.uid,)).fetchone()
-    return dict(row) if row else dict(provider='local',model=model,token=token)
+    return dict(row) if row else dict(provider='local',model=model,token=provider_tokens['local'])
 
 @app.get('/api/settings')
 def settings():
     rows={r['provider']:r for r in g.db.execute('select * from ai where member=?',(g.uid,))}
     return {'active':config()['provider'],'profiles':{
-        k:{'model':rows[k]['model'] if k in rows else model if k=='local' else '',
-           'hasKey':bool(k in rows and rows[k]['token'])} for k in providers}}
+        k:{'model':rows[k]['model'] if k in rows else provider_defaults.get(k,''),
+           'hasKey':bool((k in rows and rows[k]['token']) or provider_tokens.get(k))} for k in providers}}
 
 @app.post('/api/settings')
 def configure():
@@ -303,7 +305,7 @@ def configure():
             db.execute("update ai set active=1 where provider='local' and member=?",(g.uid,))
         else:
             old=db.execute('select token from ai where provider=? and member=?',(provider,g.uid)).fetchone()
-            key=token if provider=='local' else (p.get('key') or '').strip() or (old[0] if old else '')
+            key=provider_tokens['local'] if provider=='local' else (p.get('key') or '').strip() or (old[0] if old else '') or provider_tokens.get(provider,'')
             if provider!='local' and (not key or not re.fullmatch('[!-~]{1,1000}',key)):
                 raise ValueError('Vul een geldige API-sleutel in.')
             db.execute('insert or replace into ai values(?,?,?,1,?)',(provider,clean(p['model'],180),key,g.uid))
@@ -311,10 +313,16 @@ def configure():
 
 @app.get('/api/models')
 def models():
+    name=request.args.get('provider','local')
+    if name not in providers: return {'error':'Onbekende aanbieder.'},400
+    row=g.db.execute('select token from ai where provider=? and member=?',(name,g.uid)).fetchone()
+    key=(row['token'] if row else '') or provider_tokens.get(name,'')
+    headers={'Authorization':'Bearer '+key} if key else {}
     try:
-        with urllib.request.urlopen(url+'/models',timeout=4) as res:
-            return {'models':[x['id'] for x in json.load(res)['data']]}
-    except Exception: return {'models':[]}
+        req=urllib.request.Request(providers[name]+'/models',headers=headers)
+        with urllib.request.urlopen(req,timeout=10) as res:
+            return {'provider':name,'models':[x['id'] for x in json.load(res)['data']]}
+    except Exception: return {'provider':name,'models':[]}
 
 def generate(system,content,structure):
     c=config()

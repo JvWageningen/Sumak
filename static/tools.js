@@ -106,7 +106,7 @@ function calendar(){
 async function settingsDialog(){
  let cfg=await api('settings')
  modal('AI-instellingen',`<form id="settings" class="stack">
- <label>Aanbieder<select name="provider">${Object.keys(cfg.profiles).map(k=>`<option value="${k}" ${cfg.active===k?'selected':''}>${k=='local'?'Lokaal · llama-swap':k}</option>`).join('')}</select></label>
+ <label>Aanbieder<select name="provider">${Object.keys(cfg.profiles).map(k=>`<option value="${k}" ${cfg.active===k?'selected':''}>${k=='local'?'Lokaal · llama-swap':k=='ZAI'?'ZAI · GLM Coding Plan':k}</option>`).join('')}</select></label>
  <label>Model<input name="model" list="models" required maxlength="180" autocomplete="off"><datalist id="models"></datalist></label>
  <div id="secret"><label>API-sleutel<input name="key" type="password" autocomplete="new-password"></label><small>De sleutel wordt op deze server opgeslagen en niet teruggestuurd naar je browser. Iedereen die je profiel kan openen, kan je sleutel gebruiken. Kies een wachtwoord.</small></div>
  <p id="privacy"></p><div class="row spread"><span id="forget"></span><button class="primary">Opslaan</button></div></form>`)
@@ -121,7 +121,7 @@ async function settingsDialog(){
  $('#forget').innerHTML=cloud&&profile.hasKey?btn('forget','Sleutel wissen','','bare danger',k):''
  $('#privacy').textContent=cloud?'Recepten, foto’s en boodschappen die je met AI verwerkt gaan naar '+k+'. Hiervoor kunnen kosten gelden. Kies een model met JSON-ondersteuning en voor foto’s ook beeldherkenning.':'AI-verzoeken blijven op je eigen computer. Geen automatische overstap naar een clouddienst.'
  $('#models').innerHTML=''
- if(!cloud)api('models').then(d=>{if(f.isConnected&&f.provider.value=='local')$('#models').innerHTML=d.models.map(m=>`<option value="${esc(m)}"></option>`).join('')}).catch(()=>{})
+ api('models?provider='+encodeURIComponent(k)).then(d=>{if(f.isConnected&&f.provider.value==k)$('#models').innerHTML=d.models.map(m=>`<option value="${esc(m)}"></option>`).join('')}).catch(()=>{})
  }
  f.provider.onchange=select;select();dialog.addEventListener('close',()=>{f.key.value=''},{once:true})
 }
