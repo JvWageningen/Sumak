@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-25
+
+- Added `Component` category for sauces, spice mixes, doughs, marinades and other preparations not served as a dish themselves (recipe validation, LLM import schema/prompt, and the library filter). Existing NAS recipes reclassified: Chole Masala Powder, Jus maken, Fermented Hot Sauce and the easy hot sauce.
+- Step amounts: `measuredStep` now parses fraction amounts (`3/4`, `1 1/2`) and English measure words (`tablespoons`, `teaspoons`, `cups`) in legacy steps, so scaled amounts render as clean metric values instead of raw source text.
+- NAS data: translated the remaining English recipes to Dutch and normalized imperial amounts to metric via the local Glimmer model, saving through `/api/change` (revisions preserved).
+- Verified: `node quantities.test.cjs`, `python -m unittest tests` (33 tests), live `/api/state` category/unit audit.
+
 ## 2026-12-24
 
 - LLM models are selectable per profile for every provider. `/api/models?provider=<name>` discovers models from that provider's `/models` endpoint (with the stored or environment key); the settings dialog now populates the model list for cloud providers too, not only local.

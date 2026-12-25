@@ -21,4 +21,6 @@ assert.deepEqual(render([juice,sugar],['Meng de citroen en suiker. Bak 30–35 m
 assert.deepEqual(render([{...oil,name:'lichte sojasaus'},{...oil,name:'donkere sojasaus'}],['Meng de sojasaus.']),['Meng de sojasaus.'])
 assert.deepEqual(render([oil],['<i>Voeg extra olie toe.']),['&lt;i>Voeg extra olie toe.'])
 assert.deepEqual(render([water],['Voeg water toe volgens de handleiding van de rijstkoker.']),['Voeg water toe volgens de handleiding van de rijstkoker.'])
+assert.deepEqual(render([oil],['Voeg 1 1/2 tablespoons olie toe.'],2),['Voeg 1,5 el (≈ 21 g) olie toe.'])
+assert.deepEqual(render([water],['Voeg 3/4 cup water toe.']),['Voeg 360 ml water toe.'])
 console.log('Ingredient quantity checks passed')

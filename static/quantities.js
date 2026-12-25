@@ -48,9 +48,10 @@ function ingredientIndex(r){
  }
  return names
 }
-const measures={el:['tbsp',1],tl:['tsp',1],eetlepel:['tbsp',1],eetlepels:['tbsp',1],theelepel:['tsp',1],theelepels:['tsp',1],g:['g',1],gram:['g',1],kg:['g',1000],ml:['ml',1],l:['ml',1000],liter:['ml',1000],kop:['ml',240],koppen:['ml',240],cup:['ml',240],cups:['ml',240]}
-const explicitMeasure=/(^|[^\p{L}\d.,/–-])(\d+(?:[.,]\d+)?|½|¼|¾|⅓|⅔)(?:\s*(?:tot|–|-)\s*(\d+(?:[.,]\d+)?|½|¼|¾|⅓|⅔))?\s*(el|tl|eetlepels?|theelepels?|g|gram|kg|ml|l|liter|koppen|kop|cups?)?\s+$/iu
-const valueOfMeasure=v=>({'½':.5,'¼':.25,'¾':.75,'⅓':1/3,'⅔':2/3})[v]??Number(v.replace(',','.'))
+const measures={el:['tbsp',1],tl:['tsp',1],eetlepel:['tbsp',1],eetlepels:['tbsp',1],theelepel:['tsp',1],theelepels:['tsp',1],tablespoon:['tbsp',1],tablespoons:['tbsp',1],teaspoon:['tsp',1],teaspoons:['tsp',1],g:['g',1],gram:['g',1],kg:['g',1000],ml:['ml',1],l:['ml',1000],liter:['ml',1000],kop:['ml',240],koppen:['ml',240],cup:['ml',240],cups:['ml',240]}
+const numWord=String.raw`(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?|½|¼|¾|⅓|⅔)`
+const explicitMeasure=new RegExp(`(^|[^\\p{L}\\d.,/–-])(${numWord})(?:\\s*(?:tot|–|-)\\s*(${numWord}))?\\s*(el|tl|eetlepels?|theelepels?|tablespoons?|teaspoons?|g|gram|kg|ml|l|liter|koppen|kop|cups?)?\\s+$`,'iu')
+const valueOfMeasure=v=>({'½':.5,'¼':.25,'¾':.75,'⅓':1/3,'⅔':2/3})[v]??(v.includes('/')?(v.split(/\s+/).reduce((a,p)=>a+(p.includes('/')?(p.split('/').map(Number).reduce((x,y)=>x/y)):Number(p)),0)):Number(v.replace(',','.')))
 function partOf(i,v,unit){
  const [kind,size]=measures[unit]||[unit,1]
  const [base,factor]=measures[i.unit]||[i.unit,1]

@@ -15,7 +15,7 @@ back:'M10 5L3 12L10 19M3 12H21',edit:'M4 16L17 3L21 7L8 20L3 21Z'}
 const icon=k=>k?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[k]}"/></svg>`:''
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const btn=(a,t,k='',cls='',id='',aria='')=>`<button type="button" class="${cls}" data-a="${a}" data-id="${id}" ${aria?`aria-label="${aria}"`:''}>${icon(k)}${t}</button>`
-const cats=['Breakfast','Lunch','Dinner','Side','Dessert','Other']
+const cats=['Breakfast','Lunch','Dinner','Side','Dessert','Component','Other']
 let db,filter='Alle',query='',portion,current,timer,draft,loading=false
 const find=id=>db.recipes.find(r=>r.id==id),logs=id=>db.cooks.filter(c=>c.recipe==id)
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
@@ -40,7 +40,7 @@ function modal(title,html){
  dialog.scrollTop=0
 }
 function go(path){if(dialog.open)dialog.close();location.hash=path}
-const kitchen={Dinner:'Hoofdgerecht',Breakfast:'Ontbijt',Lunch:'Lunch',Side:'Bijgerecht',Dessert:'Dessert',Other:'Overig'}
+const kitchen={Dinner:'Hoofdgerecht',Breakfast:'Ontbijt',Lunch:'Lunch',Side:'Bijgerecht',Dessert:'Dessert',Component:'Component',Other:'Overig'}
 const picture=r=>r.cover?'<img alt="" src="/cover/'+r.id+'?v='+r.version+'">':'<div class="fallback"><img src="/mark.png" alt=""></div>'
 const meta=r=>`<div class="meta">${icon('clock')}<span>${duration(r.minutes)}${mins(r,"wait")?" · "+duration(active(r))+" actief":""}</span>${icon('people')}<span>${r.preferred||r.servings} pers.</span>${logs(r.id).length?`· ${logs(r.id).length}× gekookt`:''}</div>`
 const card=r=>`<article class="card" tabindex="0" data-a="open" data-id="${r.id}"><div class="pic">${picture(r)}</div>${btn('favorite','','heart','heart '+(r.favorite?'liked':''),r.id,r.favorite?'Uit favorieten':'Bewaar als favoriet')}<section><div class="tag">${kitchen[r.category]}</div><h3>${esc(r.title)}</h3>${meta(r)}</section></article>`
