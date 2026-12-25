@@ -1,6 +1,12 @@
-const num=n=>Number(n.toPrecision(5))
+function roundAmount(q,u){
+ if(u==='g'||u==='ml')return Number.isInteger(q)?q:q<10?Math.round(q):q<150?Math.round(q/5)*5:q<500?Math.round(q/10)*10:Math.round(q/25)*25
+ if(u==='kg'||u==='l')return Math.round(q*100)/100
+ if(u==='tsp'||u==='tbsp')return Math.round(q*4)/4
+ return q
+}
+function fmt(q,u){const v=roundAmount(q,u);return v.toLocaleString('nl-NL',{maximumFractionDigits:u==='kg'||u==='l'||u==='tsp'||u==='tbsp'?2:u?0:2,useGrouping:false})}
 function amount(i,scale=1){
- return i.qty==null?'':`${num(i.qty*scale).toLocaleString('nl-NL',{maximumFractionDigits:4,useGrouping:false})} ${({tsp:'tl',tbsp:'el'})[i.unit]||i.unit}${i.grams?` (≈ ${num(i.grams*scale).toLocaleString('nl-NL',{maximumFractionDigits:4,useGrouping:false})} g)`:''}`.trim()
+ return i.qty==null?'':`${fmt(i.qty*scale,i.unit)} ${({tsp:'tl',tbsp:'el'})[i.unit]||i.unit}${i.grams?` (≈ ${fmt(i.grams*scale,'g')} g)`:''}`.trim()
 }
 
 // Annotate a presentation copy only. Neither editors nor timers consume this markup.

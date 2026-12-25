@@ -60,6 +60,21 @@ class Library(unittest.TestCase):
         self.assertFalse(water('kokoswater'))
         self.assertTrue(pantry('lichte sojasaus'))
         self.assertFalse(pantry('verse bieslook'))
+    def test_metric_normalizes(self):
+        from kitchen import metric, clean_name, split_phases
+        self.assertEqual(metric(dict(qty=0.45,unit='kg',name='rundvlees'))['qty'],450)
+        self.assertEqual(metric(dict(qty=0.45,unit='kg',name='rundvlees'))['unit'],'g')
+        self.assertEqual(metric(dict(qty=1.92,unit='l',name='water'))['qty'],1920)
+        self.assertEqual(metric(dict(qty=59.15,unit='ml',name='gochugaru'))['qty'],60)
+        self.assertEqual(metric(dict(qty=59.15,unit='ml',name='lente-uitjes'))['unit'],'g')
+        self.assertEqual(metric(dict(qty=59.15,unit='ml',name='lente-uitjes'))['qty'],25)
+        self.assertEqual(metric(dict(qty=236.59,unit='ml',name='paksoi'))['unit'],'g')
+        self.assertEqual(clean_name(dict(name='gr bloem',qty=400,unit=''))['unit'],'g')
+        self.assertEqual(clean_name(dict(name='gr bloem',qty=400,unit=''))['name'],'bloem')
+        self.assertEqual(clean_name(dict(name='eetlepel olijfolie',qty=1,unit=''))['unit'],'tbsp')
+        self.assertEqual(clean_name(dict(name='3 bosuitjes',qty=2,unit=''))['name'],'bosuitjes')
+        split=split_phases(dict(phases=[dict(kind='cook',minutes=30,steps=['Snijd de ui en was de sla.','Laat de bonen 8 uur weken.','Fruit de ui in de pan.','Garneer met peterselie en serveer.'])]))
+        self.assertEqual([p['kind'] for p in split['phases']],['prep','wait','cook','finish'])
     def test_profiles(self):
         info={'provider':'Mistral','model':'example','key':'secret-test'}
         try:

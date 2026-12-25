@@ -4,7 +4,7 @@ from decimal import Decimal, ROUND_HALF_UP
 # Approximate grams per US cup for loosely filled, chopped ingredients.
 CUPS={'bieslook':48,'chives':48,'prei':89,'leeks?':89,'peterselie':60,'parsley':60,
       'koriander':16,'cilantro':16,'basilicum':24,'basil':24,'spinazie':30,'spinach':30,
-      'bosui(?:tjes?)?':100,'lente-ui(?:en)?':100,'bloem':125,'flour':125,'suiker':200,
+      'bosui(?:tjes?)?':100,'lente-ui(?:en|tjes?)?':100,'uien?':150,'bloem':125,'flour':125,'suiker':200,
       'havermout':90,'paneermeel':110,'champignons':70,'walnoten':115,'pinda’s':145}
 FACTORS={'cup':(236.588,'ml'),'oz':(28.3495,'g'),'lb':(453.592,'g'),'fl oz':(29.5735,'ml')}
 def practical(q):
@@ -33,11 +33,64 @@ def metric(i):
                 converted=True
                 i['estimate']=True
                 break
+    if u=='kg' and q<2:u,q='g',q*1000
+    if u=='l' and q<2:u,q='ml',q*1000
+    if u in ('ml','l') and not re.search(r'olie|sap|saus|bouillon|extract|azijn|siroop|melk|puree|soep|water',name):
+        # Solids accidentally measured in volume: express as grams instead of ml.
+        u,q='g',q*(1000 if u=='l' else 1)
+        converted=True
+        i['estimate']=True
     if u in ('g','ml') and (converted or not q.is_integer()):
         if not re.search(r'\b(zout|gist|agar|bakpoeder|gelatine|zuiveringszout|pectine|baking soda)\b',name):
             q=practical(q)
         else: q=round(q,3) or q
+    elif u in ('kg','l'):
+        q=round(q,2)
     return dict(i,qty=q,unit=u)
+
+def clean_name(i):
+    """Move a leading amount/unit embedded in an ingredient name into qty/unit."""
+    name=str(i.get('name') or '')
+    m=re.match(r'^\s*(\d+(?:[.,]\d+)?)\s*(fl oz|tablespoons?|teaspoons?|eetlepels?|theelepels?|grammen?|gr|kg|ml|liter|l|tl|el|g|cups?|oz|lb)\.?\s+(\S.*\S|\S)\s*$',name,re.I)
+    if m:
+        unit={'gr':'g','gram':'g','grammen':'g','kg':'kg','ml':'ml','liter':'l','l':'l','tl':'tsp','el':'tbsp','eetlepel':'tbsp','eetlepels':'tbsp','theelepel':'tsp','theelepels':'tsp','tablespoon':'tbsp','tablespoons':'tbsp','teaspoon':'tsp','teaspoons':'tsp','cup':'cup','cups':'cup','oz':'oz','lb':'lb','fl oz':'fl oz'}[m.group(2).casefold()]
+        if not i.get('unit'):
+            i=dict(i,qty=float(m.group(1).replace(',','.')),unit=unit,name=m.group(3))
+            return i
+        return dict(i,name=m.group(3))
+    units={'gr':'g','gram':'g','grammen':'g','kg':'kg','ml':'ml','liter':'l','l':'l','tl':'tsp','el':'tbsp','eetlepel':'tbsp','eetlepels':'tbsp','theelepel':'tsp','theelepels':'tsp','tablespoon':'tbsp','tablespoons':'tbsp','teaspoon':'tsp','teaspoons':'tsp','cup':'cup','cups':'cup','oz':'oz','lb':'lb','fl oz':'fl oz'}
+    m=re.match(r'^\s*(fl oz|tablespoons?|teaspoons?|eetlepels?|theelepels?|grammen?|gr|kg|ml|liter|l|tl|el|g)\.?\s+(\S.*\S|\S)\s*$',name,re.I)
+    if m:return dict(i,unit=i.get('unit') or units[m.group(1).casefold()],name=m.group(2))
+    m=re.match(r'^\s*\d+\s+(\S.*\S|\S)\s*$',name)
+    return dict(i,name=m.group(1)) if m else dict(i)
+
+def _duration(step):
+    total=0
+    for n,unit in re.findall(r'(\d+(?:[.,]\d+)?)\s*((?:uur|uren|minuten?|min))\b',step,re.I):
+        total+=float(n.replace(',','.'))*(60 if unit.casefold().startswith('uur') else 1)
+    return total
+
+def _kind(step,first=False):
+    s=step.casefold()
+    if first and re.search(r'\b(wek\w*|marineer|maak (de|het) (marinade|saus)|meng (de|het) marinade|zet .*te weken)\b',s):return 'early'
+    if re.search(r'\b(wek\w*|mariner\w*|koel|rusten|opnemen|trekken|over nacht|overnacht|in de koelkast|op kamertemperatuur)\b',s):return 'wait'
+    if re.search(r'\b(serveer|garneer|maak af|bestrijk|strooi|schep op|geef erbij|presenteer)\b',s):return 'finish'
+    if re.search(r'\b(snijd|hak|rasp|schil|was|snipper|klop|kneed|bestuif|meng|maak (de|het) (deeg|beslag)|maak een)\b',s):return 'prep'
+    return 'cook'
+
+def split_phases(r):
+    """Split a single lumped phase into staged phases, keeping step text and order."""
+    phases=r.get('phases') or []
+    if len(phases)!=1 or len(phases[0].get('steps',[]))<3:return r
+    defaults={'early':5,'prep':10,'cook':20,'wait':30,'finish':5}
+    grouped=[]
+    for n,step in enumerate(phases[0]['steps']):
+        kind=_kind(step,first=n==0)
+        if grouped and grouped[-1]['kind']==kind:grouped[-1]['steps'].append(step)
+        else:grouped.append(block(kind,0,step))
+    for ph in grouped:
+        ph['minutes']=max(1,round(sum(_duration(s) for s in ph['steps'])) or defaults[ph['kind']])
+    return dict(r,phases=grouped)
 
 def water(name):
     name=name.lower().strip().split('(')[0].split(',')[0].strip()
