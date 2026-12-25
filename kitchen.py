@@ -41,7 +41,7 @@ def metric(i):
         converted=True
         i['estimate']=True
     if u in ('g','ml') and (converted or not q.is_integer()):
-        if not re.search(r'\b(zout|gist|agar|bakpoeder|gelatine|zuiveringszout|pectine|baking soda)\b',name):
+        if not re.match(r'\s*(zout|gist|agar|bakpoeder|gelatine|zuiveringszout|pectine|baking soda)\b',name,re.I):
             q=practical(q)
         else: q=round(q,3) or q
     elif u in ('kg','l'):
