@@ -286,8 +286,8 @@ async function extraClick(a,id,b){
   modal('Deel dit recept',`<div class="stack"><p>Deze link opent alleen dit recept, zonder inloggen.</p><input readonly value="${esc(url)}" onclick="this.select()"><button class="primary" onclick="navigator.clipboard.writeText(this.previousElementSibling.value)">Kopieer link</button></div>`)
  }
  if(a=='cost'){
-  let result=await api('cost',{id:+id})
-  modal('Geschatte prijs',`<div class="stack"><p><strong>€ ${(result.totalCents/100).toFixed(2)}</strong> totaal · € ${(result.perServingCents/100).toFixed(2)} per persoon · ${result.found}/${result.totalItems} ingrediënten gevonden (schatting)</p>${result.items.map(i=>`<div class="entry row spread"><span>${esc(i.name)}</span><strong>${i.found?'€ '+(i.priceCents/100).toFixed(2):'niet gevonden'}</strong></div>`).join('')}</div>`)
+  let result=await api('cost',{id:+id,portion})
+  modal('Geschatte prijs',`<div class="stack"><p><strong>€ ${(result.totalCents/100).toFixed(2)}</strong> totaal voor ${result.portion} pers. · € ${(result.perServingCents/100).toFixed(2)} per persoon · ${result.found}/${result.totalItems} ingrediënten gevonden (schatting)</p>${result.items.map(i=>`<div class="entry row spread"><span>${esc(i.name)}</span><strong>${i.found?'€ '+(i.priceCents/100).toFixed(2):'niet gevonden'}</strong></div>`).join('')}</div>`)
  }
  if(a=='settings')await settingsDialog()
  if(a=='forget'&&confirm('Sleutel en model wissen en terug naar lokale AI?')){

@@ -630,18 +630,24 @@ def recipe_cost():
     row = accounts.visible(request.json.get('id'))
     recipe_data = legacy(json.loads(row['body']))
     try:
-        shops, date = market.catalog()
+        shops, date, _stale = market.catalog()
     except ValueError:
         return {'error': 'Prijzen zijn nu niet beschikbaar (offline).'}, 503
     shop = request.json.get('shop') or next(iter(shops), None)
     if shop not in shops:
         raise ValueError('Onbekende winkel.')
+    servings = max(1, int(recipe_data.get('servings') or 1))
+    try:
+        portion = max(1, int(request.json.get('portion') or servings))
+    except (TypeError, ValueError):
+        raise ValueError('Ongeldig aantal personen.')
     total = found = 0
     items = []
     for item in recipe_data['ingredients']:
         if item.get('qty') is None:
             continue
-        label = f"{item['qty']:g} {item['unit']} {item['name']}".strip()
+        qty = round(item['qty'] * portion / servings, 2)
+        label = f"{qty:g} {item['unit']} {item['name']}".strip()
         result = market.search(shops[shop], label, date)
         options = [o for o in result['options'] if o.get('compatible')] or result['options']
         if not options:
@@ -651,8 +657,7 @@ def recipe_cost():
         found += 1
         total += chosen['total']
         items.append(dict(name=item['name'], found=True, priceCents=chosen['total'], per=chosen.get('per'), unit=chosen.get('unit')))
-    servings = max(1, int(recipe_data.get('servings') or 1))
-    return dict(shop=shop, totalCents=total, perServingCents=round(total / servings), found=found, totalItems=len(items), items=items, estimated=True)
+    return dict(shop=shop, portion=portion, totalCents=total, perServingCents=round(total / portion), found=found, totalItems=len(items), items=items, estimated=True)
 
 
 @app.post('/api/share')

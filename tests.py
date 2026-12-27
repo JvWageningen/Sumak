@@ -522,6 +522,23 @@ class NewFeatures(unittest.TestCase):
         with patch.object(market, 'catalog', side_effect=ValueError('offline')):
             self.assertEqual(self.post({'id': self.recipe['id']}, 'cost').status_code, 503)
 
+    def test_cost_returns_total_and_per_serving(self):
+        import market
+        row = dict(shop='ah', sku='wi123/rijst', name='Rijst basmati 1 kg', size='1 kg',
+                   cents=199, url='https://www.ah.nl/producten/product/wi123/rijst')
+        fake = {'ah': {row['sku']: (row, market.norm(row['name']), set(market.norm(row['name']).split()))}}
+        data = dict(title='Rijsttest ' + __import__('uuid').uuid4().hex[:8], category='Dinner', servings=2,
+                    ingredients=[dict(name='rijst', qty=200, unit='g')],
+                    phases=[dict(kind='cook', minutes=10, steps=['Kook.'])])
+        saved = self.post(dict(data, op='save', id=None), 'change').json['recipes'][0]
+        with patch.object(market, 'catalog', return_value=(fake, '2026-12-12', False)):
+            res = self.post({'id': saved['id'], 'portion': 2}, 'cost')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json['portion'], 2)
+        self.assertEqual(res.json['totalCents'], 199)
+        self.assertEqual(res.json['perServingCents'], round(199 / 2))
+        self.assertEqual(res.json['found'], 1)
+
     def test_read_url_rejects_private_and_parses_schema(self):
         import discover
         self.assertRaises(ValueError, discover._public_host, 'http://127.0.0.1/x')
