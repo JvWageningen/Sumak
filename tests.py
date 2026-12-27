@@ -36,6 +36,21 @@ class Library(unittest.TestCase):
             call.side_effect=[TimeoutError(),response]
             server.wait_for_pc()
             sock.return_value.__enter__.return_value.sendto.assert_called_once_with(bytes.fromhex('ff'*6+'020000000001'*16),('192.0.2.255',9))
+    def test_wait_for_pc_http_error_means_awake(self):
+        import server, urllib.error
+        with patch.dict(os.environ,{'WOL_MAC':'02:00:00:00:00:01','WOL_BROADCAST':'192.0.2.255'}), patch('server.socket.socket') as sock, patch('server.time.sleep'), patch('server.urllib.request.urlopen',side_effect=urllib.error.HTTPError('http://127.0.0.1:8080/v1/models',401,'Unauthorized',{},None)) as call:
+            server.wait_for_pc()
+            call.assert_called_once()
+            sock.assert_not_called()
+    def test_connect_uses_wal(self):
+        import server
+        with server.connect() as db:
+            self.assertEqual(db.execute('pragma journal_mode').fetchone()[0],'wal')
+    def test_catalog_missing_cache_is_stale_not_500(self):
+        import market
+        with tempfile.TemporaryDirectory() as d, patch.object(market,'CACHE',__import__('pathlib').Path(d)/'gone.json'), patch.object(market,'_current',None), patch.object(market,'_retry',0), patch('market.urllib.request.urlopen',side_effect=OSError('offline')):
+            with self.assertRaises(ValueError):
+                market.catalog()
     def test_edit_conflict(self):
         data=dict(self.recipe,op='save')
         self.assertEqual(self.post(data).status_code,200)

@@ -42,7 +42,11 @@ def catalog():
         if _current is None and CACHE.exists():
             try:_current=build(json.loads(CACHE.read_bytes()))
             except (ValueError,TypeError,KeyError,OSError):pass
-        if _current is not None and time.time()-CACHE.stat().st_mtime<86400:return (*_current,False)
+        try:
+            fresh=_current is not None and time.time()-CACHE.stat().st_mtime<86400
+        except FileNotFoundError:
+            fresh=False
+        if fresh:return (*_current,False)
         if time.time()>=_retry:
             try:
                 with urllib.request.urlopen(SOURCE,timeout=12) as res:

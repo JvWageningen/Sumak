@@ -9,6 +9,7 @@ services:
     volumes:
       - library:/data
     environment:
+      DATA: ${DATA:-/data}
       LLM_URL: ${LLM_URL:-http://127.0.0.1:8080/v1}
       MODEL: ${MODEL:-muse-glimmer-1.5-30b-96k}
       LLM_API_KEY: ${LLM_API_KEY:-}

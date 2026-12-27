@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27
+
+- Deployment hardening: `python:3.12.14-slim` pinned, container HEALTHCHECK and `EXPOSE 18791` added, `DATA` explicit in `compose.yaml`/`.env.example`. SQLite now uses WAL journal mode; `seeds.json` resolved relative to the module file; `wait_for_pc` treats an HTTP response from the local model server as awake (no spurious wake retries / misleading 502) and a bad `WOL_MAC`/`WOL_BROADCAST` fails fast instead of stalling 210 s; `market.catalog` treats a deleted price cache as stale instead of raising 500.
+- NAS container rebuilt from the committed image (previously hot-patched files only, lost on recreate), same env, volume and host-network config; old container kept stopped as rollback.
+- Verified: `python -m unittest tests` (37 tests), `node quantities.test.cjs`, HEALTHCHECK probe against live/dead ports.
+
 ## 2026-12-25
 
 - Added `Component` category for sauces, spice mixes, doughs, marinades and other preparations not served as a dish themselves (recipe validation, LLM import schema/prompt, and the library filter). Existing NAS recipes reclassified: Chole Masala Powder, Jus maken, Fermented Hot Sauce and the easy hot sauce.

@@ -20,6 +20,7 @@ def connect():
     db=sqlite3.connect(path/'library.sqlite',timeout=10)
     db.row_factory=sqlite3.Row
     db.execute('pragma foreign_keys=on')
+    db.execute('pragma journal_mode=WAL')
     return db
 
 with connect() as db:
@@ -47,7 +48,7 @@ with connect() as db:
     db.execute('update recipes set owner=null where owner is not null')
 
     if not db.execute('pragma user_version').fetchone()[0]:
-        for r in reversed(json.loads(Path('seeds.json').read_text())):
+        for r in reversed(json.loads((Path(__file__).parent/'seeds.json').read_text())):
             db.execute('insert into recipes(body) values(?)',(json.dumps(r),))
         db.execute('pragma user_version=1')
     examples=Path(__file__).parent/'static'/'examples'
@@ -277,11 +278,14 @@ def wait_for_pc():
                 with urllib.request.urlopen(url+'/models',timeout=3) as res:
                     if res.status==200: return
             except urllib.error.HTTPError:
-                raise
+                return
             except OSError:
                 pass
             if time.monotonic()>=next_wake:
-                wake()
+                try:
+                    wake()
+                except (ValueError,KeyError,OSError) as e:
+                    raise TimeoutError('Wake-on-LAN misconfigured or unreachable.') from e
                 next_wake=time.monotonic()+30
             time.sleep(4)
         raise TimeoutError('PC did not wake')
