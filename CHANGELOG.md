@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added local verification and a review checklist (template adoption).
+
 ## 2026-12-27 (nutrition fallback)
 
 - Nutrition estimates now fall back to category profiles (oils, dairy, meat, fish, legumes, grains, vegetables, fruit, nuts, sauces, drinks, spices) for ingredients missing from the direct table, with density and per-piece defaults; response adds `direct` and `approximate` alongside `covered`. `unknown` now only lists ingredients that cannot be weighed or classified. All seed recipes reach 100% coverage.
