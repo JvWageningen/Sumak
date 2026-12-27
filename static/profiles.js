@@ -67,7 +67,7 @@ function householdMenu(){
 }
 const collectionRecipes=()=>db.recipes.filter(r=>shelf==='shared'||r.favorite)
 function libraryBar(){
- return `<div class="row spread wraprow shelves"><div class="row">${btn('shelf','Gedeeld','book',shelf==='shared'?'on':'','shared')}${btn('shelf','Van mij','heart',shelf==='mine'?'on':'','mine')}</div>${btn('discover','Ontdek met AI','spark','gold')}</div>`
+ return `<div class="row spread wraprow shelves"><div class="row">${btn('shelf','Gedeeld','book',shelf==='shared'?'on':'','shared')}${btn('shelf','Van mij','heart',shelf==='mine'?'on':'','mine')}</div><div class="row">${btn('pantry','Wat kan ik koken?','search')}${btn('export','Exporteren','')} ${btn('import','Importeren','')}${btn('discover','Ontdek met AI','spark','gold')}</div></div>`
 }
 const sourceLink=r=>r.source?`<a class="source" href="${esc(r.source)}" target="_blank" rel="noopener noreferrer">Bron · ${esc(new URL(r.source).hostname.replace(/^www\./,''))} ↗</a>`:''
 function sharingInfo(r){
@@ -96,6 +96,7 @@ function explore(hits=null){
  <label class="tick"><input type="checkbox" name="smart" checked>Laat AI Nederlandse en Engelse zoektermen kiezen</label>
  <small>Zoektermen gaan naar Lekker en Simpel, RecipeTin Eats en The Woks of Life. AI gebruikt ${esc(aiTitle())}. Je controleert altijd eerst het recept.</small>
  <button class="primary">Zoek op het web</button>${btn('invent','Bedenk zelf een recept','spark','gold')}</form>
+ <form id="urlImport" class="stack"><label>Recept-URL (Schema.org)<input type="url" name="source" required placeholder="https://…"></label><button>Importeer URL</button><small>Alleen openbare https-pagina's met een Schema.org-recept.</small></form>
  ${hits?`<section class="stack hits"><strong>${hits.items.length?esc(hits.terms.join(' · ')):'Geen resultaten. Probeer een kortere zoekterm.'}</strong>
  ${hits.unavailable.length?`<small>Niet bereikbaar · ${esc(hits.unavailable.join(', '))}</small>`:''}
  ${webHits.map((item,i)=>`<form class="stack panel webResult"><input type="hidden" name="hit" value="${i}"><small>${esc(item.site)}</small><a class="source" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.title)} ↗</a>

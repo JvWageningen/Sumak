@@ -71,7 +71,7 @@ function lastNote(r){
 let cooking=false,wakeWanted=false,screenLock=null,requesting=false
 const progressKey=r=>profileKey('sumak.position.')+r.id+'.'+r.version
 const stepList=r=>timeline(r).flatMap(p=>p.steps.map(text=>({text,phase:p})))
-const position=r=>Math.min(+localStorage.getItem(progressKey(r))||0,stepList(r).length-1)
+const position=r=>{let saved=db?.cookStates?.[r.id];if(saved&&saved.version===r.version)return Math.min(saved.step,stepList(r).length-1);return Math.min(+localStorage.getItem(progressKey(r))||0,stepList(r).length-1)}
 const resumeTitle=r=>position(r)?'Verder bij stap '+(position(r)+1):'Kookmodus'
 function forgetProgress(r){
  clearAdvice(r)
@@ -120,6 +120,7 @@ function showStep(index){
  cooking=true
  dialog.stepIndex=index
  localStorage.setItem(progressKey(current),index)
+ if(typeof api==='function')api('cook-state',{id:current.id,step:index,portion,version:current.version}).catch(()=>{})
  dialog.classList.add('cooking')
  modal(esc(current.title),`<div class="stack">
  <div><div class="row spread wraprow"><strong>${phaseName(step.phase)}</strong><small>Stap ${index+1} van ${steps.length}</small></div>

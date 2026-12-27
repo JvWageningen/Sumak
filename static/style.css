@@ -325,3 +325,4 @@ dialog h2{overflow-wrap:anywhere}
 .stepAmount{font:600 .88em/1.5 Arial,sans-serif;font-variant-numeric:tabular-nums;color:#89301e;background:#fbe9d8;border-radius:.4em;padding:.1em .34em;white-space:nowrap;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .instruction .stepAmount{font-size:.76em;vertical-align:.06em}
 .tick input:checked+span .stepAmount{background:transparent;color:inherit}
+@media print{nav,header,dialog,#timerBar,button,form,.advice,.shelves,.chips,.search,.hero,.lastNote,.schedule{display:none!important}body{background:#fff}main{width:auto;max-width:none}.detail{grid-template-columns:1fr!important}a{color:#000;text-decoration:none}}

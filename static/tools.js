@@ -235,7 +235,18 @@ function reviewProducts(result,adding=false){
 
 async function extraSubmit(f,d,submit){
  const selected=k=>new FormData(f).getAll(k).map(Number)
- if(f.id=='limits'){
+ if(f.id=='urlImport'){
+  let result=await api('draft',{provider:db.provider,mode:'url',source:d.source,text:''})
+  if(dialog.open&&f.isConnected)editor(result)
+ }else if(f.id=='pantrySearch'){
+  let result=await api('pantry',{have:d.have.split(/[,\n;]+/).map(x=>x.trim()).filter(Boolean)})
+  modal('Wat kan ik koken?',`<div class="stack">${result.results.map(x=>`<div class="panel"><strong>${esc(x.recipe.title)}</strong> · ${Math.round(x.match*100)}% in huis<p>In huis: ${esc(x.matched.join(', ')||'—')}</p><p>Nog nodig: ${esc(x.missing.join(', ')||'—')}</p>${btn('open','Bekijk recept','','primary',x.recipe.id)}</div>`).join('')||'<p>Geen recepten gevonden met deze ingrediënten.</p>'}</div>`)
+ }else if(f.id=='importBackup'){
+  let file=f.querySelector('input[type=file]').files[0]
+  if(!file)throw Error('Kies eerst een exportbestand.')
+  let result=await api('import',JSON.parse(await file.text()))
+  db=await api('state');dialog.close();render();notice(`Import: ${result.imported} toegevoegd, ${result.skipped} dubbel, ${result.errors.length} fouten.`)
+ }else if(f.id=='limits'){
  limits={...d,advance:!!d.advance};dialog.close();library()
  }else if(f.id=='settings'){
  db=await api('settings',d);f.key.value='';dialog.close();render();notice('AI-instellingen opgeslagen')
@@ -261,6 +272,23 @@ async function extraSubmit(f,d,submit){
  }
 }
 async function extraClick(a,id,b){
+ if(a=='export'){
+  let data=await api('export')
+  let url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+  let link=document.createElement('a');link.href=url;link.download='sumak-export.json';link.click();URL.revokeObjectURL(url)
+ }
+ if(a=='import')modal('Backup importeren',`<form id="importBackup" class="stack"><label>Sumak-exportbestand<input type="file" name="backup" accept="application/json" required></label><button class="primary">Importeren</button><small>Dubbelen op titel en bron worden overgeslagen.</small></form>`)
+ if(a=='pantry')modal('Wat kan ik koken?',`<form id="pantrySearch" class="stack"><label>Wat heb je in huis?<textarea name="have" rows="4" required placeholder="kipfilet, rijst, ui, knoflook"></textarea></label><button class="primary">Zoek recepten</button></form>`)
+ if(a=='share'){
+  let result=await api('share',{id:+id})
+  let url=location.origin+result.url
+  try{await navigator.clipboard.writeText(url)}catch{}
+  modal('Deel dit recept',`<div class="stack"><p>Deze link opent alleen dit recept, zonder inloggen.</p><input readonly value="${esc(url)}" onclick="this.select()"><button class="primary" onclick="navigator.clipboard.writeText(this.previousElementSibling.value)">Kopieer link</button></div>`)
+ }
+ if(a=='cost'){
+  let result=await api('cost',{id:+id})
+  modal('Geschatte prijs',`<div class="stack"><p><strong>€ ${(result.totalCents/100).toFixed(2)}</strong> totaal · € ${(result.perServingCents/100).toFixed(2)} per persoon · ${result.found}/${result.totalItems} ingrediënten gevonden (schatting)</p>${result.items.map(i=>`<div class="entry row spread"><span>${esc(i.name)}</span><strong>${i.found?'€ '+(i.priceCents/100).toFixed(2):'niet gevonden'}</strong></div>`).join('')}</div>`)
+ }
  if(a=='settings')await settingsDialog()
  if(a=='forget'&&confirm('Sleutel en model wissen en terug naar lokale AI?')){
  db=await api('settings',{provider:id,forget:true});dialog.close();render()

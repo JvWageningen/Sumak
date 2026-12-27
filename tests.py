@@ -457,4 +457,80 @@ class ZaiProvider(unittest.TestCase):
             self.assertEqual(req.get_header('Authorization'),'Bearer zai-test')
         self.assertEqual(self.client.get('/api/models?provider=Nope').status_code,400)
 
+class NewFeatures(unittest.TestCase):
+    def setUp(self):
+        self.client = app.test_client()
+        sign_up(self.client)
+        self.recipe = self.client.get('/api/state').json['recipes'][0]
+    def post(self, data, route):
+        return self.client.post('/api/' + route, json=data, headers={'X-Sumak': '1'})
+
+    def test_nutrition_and_dietary_in_state(self):
+        state = self.client.get('/api/state').json
+        self.assertIn('recent', state)
+        self.assertIn('cookStates', state)
+        self.assertIn('nutrition', state['recipes'][0])
+        self.assertIn('dietary', state['recipes'][0])
+        self.assertIsInstance(state['recipes'][0]['dietary'], dict)
+
+    def test_nutrition_estimate_and_pantry_rank(self):
+        import nutrition, pantry
+        recipe = {'servings': 2, 'ingredients': [{'name': 'kipfilet', 'qty': 200, 'unit': 'g'}, {'name': 'rijst', 'qty': 200, 'unit': 'g'}, {'name': 'boter', 'qty': 10, 'unit': 'g'}]}
+        estimate = nutrition.estimate(recipe)
+        self.assertGreater(estimate['kcal'], 200)
+        self.assertTrue(estimate['perServing'])
+        ranked = pantry.rank([recipe], ['kipfilet', 'rijst'])
+        self.assertEqual(ranked[0]['matched'], ['kipfilet', 'rijst'])
+        self.assertEqual(ranked[0]['missing'], ['boter'])
+
+    def test_pantry_endpoint(self):
+        res = self.post({'have': 'kipfilet, rijst'}, 'pantry')
+        self.assertEqual(res.status_code, 200)
+        self.assertIn('results', res.json)
+        self.assertEqual(self.post({'have': ''}, 'pantry').status_code, 400)
+
+    def test_export_import_roundtrip_skips_duplicates(self):
+        exported = self.client.get('/api/export').json
+        self.assertEqual(exported['format'], 'sumak-library')
+        self.assertGreater(len(exported['recipes']), 0)
+        before = self.client.get('/api/state').json['recipes'][0]
+        fresh = dict(before, title='Unieke importtest ' + __import__('uuid').uuid4().hex[:8], id=None, version=None)
+        res = self.post({'format': 'sumak-library', 'recipes': [fresh]}, 'import')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json['imported'], 1)
+        again = self.post({'format': 'sumak-library', 'recipes': [fresh]}, 'import')
+        self.assertEqual(again.json['skipped'], 1)
+        self.assertEqual(again.json['imported'], 0)
+
+    def test_share_page_is_public_and_known_token(self):
+        res = self.post({'id': self.recipe['id']}, 'share')
+        self.assertEqual(res.status_code, 200)
+        page = self.client.get(res.json['url'])
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(self.recipe['title'], page.get_data(as_text=True))
+        self.assertEqual(self.client.get('/s/unknown-token').status_code, 404)
+
+    def test_cook_state_roundtrip(self):
+        res = self.post({'id': self.recipe['id'], 'step': 2, 'portion': 3, 'version': self.recipe['version']}, 'cook-state')
+        self.assertEqual(res.status_code, 200)
+        state = self.client.get('/api/state').json
+        self.assertEqual(state['cookStates'][str(self.recipe['id'])], {'step': 2, 'portion': 3, 'version': self.recipe['version']})
+        self.assertEqual(self.post({'id': self.recipe['id'], 'step': -1, 'portion': 3, 'version': 1}, 'cook-state').status_code, 400)
+
+    def test_cost_endpoint_offline_is_503(self):
+        import market
+        with patch.object(market, 'catalog', side_effect=ValueError('offline')):
+            self.assertEqual(self.post({'id': self.recipe['id']}, 'cost').status_code, 503)
+
+    def test_read_url_rejects_private_and_parses_schema(self):
+        import discover
+        self.assertRaises(ValueError, discover._public_host, 'http://127.0.0.1/x')
+        self.assertRaises(ValueError, discover._public_host, 'https://localhost/x')
+        page = '<script type="application/ld+json">' + json.dumps({'@type': 'Recipe', 'name': 'Test', 'recipeYield': '2', 'recipeIngredient': ['200 g rijst'], 'recipeInstructions': [{'@type': 'HowToStep', 'text': 'Kook.'}]}) + '</script>'
+        with patch.object(discover, '_public_host', return_value=None), patch.object(discover, 'fetch', return_value=page):
+            data = discover.read_url('https://example.com/r')
+        self.assertEqual(data['name'], 'Test')
+        self.assertEqual(data['steps'], ['Kook.'])
+
+
 if __name__=='__main__':unittest.main()

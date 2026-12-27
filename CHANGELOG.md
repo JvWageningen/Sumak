@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-27 (features)
+
+- Nutrition estimates (`nutrition.py`) and dietary classification (`dietary.py`) computed per recipe and shown in detail view, share pages and the library filter (Vegetarisch/Vegan/Glutenvrij/Lactosevrij/Pittig). Estimates are labelled as such with coverage; no allergy guarantee.
+- Pantry search (`pantry.py`, `POST /api/pantry`): "Wat kan ik koken?" ranks recipes by ingredients already at home.
+- Import by URL (`discover.read_url`, draft `mode: url`): fetches only public https pages (private/loopback hosts and redirects rejected, size/time capped) and parses embedded Schema.org Recipe JSON-LD.
+- Backup export/import (`GET /api/export`, `POST /api/import`): full library round-trip with duplicate detection on normalized title + source, per-recipe error reporting.
+- Public share pages (`POST /api/share`, `GET /s/<token>`): single-recipe read-only pages, no login.
+- Cost estimate (`POST /api/cost`): reuses the market catalog/pricing, returns 503 when offline.
+- Server-side cook progress (`cook_states` table, `POST /api/cook-state`): position/portion persisted per user and recipe, restored on another device; localStorage remains a fallback.
+- "Recent gekookt" row in the library; print stylesheet for recipes.
+- Fixed two module-shadowing bugs found by the new tests: `kitchen.pantry` overwrote the `pantry` module, and a local `nutrition` variable shadowed the module in `share_page`.
+- Verified: `python -m unittest tests` (45 tests, 8 new), `node quantities.test.cjs`, JS syntax checks, `py_compile`.
+
 ## 2026-12-27
 
 - Deployment hardening: `python:3.12.14-slim` pinned, container HEALTHCHECK and `EXPOSE 18791` added, `DATA` explicit in `compose.yaml`/`.env.example`. SQLite now uses WAL journal mode; `seeds.json` resolved relative to the module file; `wait_for_pc` treats an HTTP response from the local model server as awake (no spurious wake retries / misleading 502) and a bad `WOL_MAC`/`WOL_BROADCAST` fails fast instead of stalling 210 s; `market.catalog` treats a deleted price cache as stale instead of raising 500.

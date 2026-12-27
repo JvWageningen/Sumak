@@ -85,6 +85,46 @@ def read(url):
                 if len(json.dumps(data))<=40000:return data
     raise ValueError('Deze pagina bevat geen volledig leesbaar recept. Kies een ander resultaat of plak de tekst.')
 
+def _public_host(url):
+    """Reject non-HTTPS, localhost and private/link-local targets (SSRF guard)."""
+    import ipaddress, socket
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != 'https' or not parts.hostname or parts.hostname == 'localhost':
+        raise ValueError('Plak een geldige https:// recept-URL.')
+    try:
+        for _, _, _, _, sockaddr in socket.getaddrinfo(parts.hostname, 443, proto=socket.IPPROTO_TCP):
+            if ipaddress.ip_address(sockaddr[0]).is_private or ipaddress.ip_address(sockaddr[0]).is_loopback or ipaddress.ip_address(sockaddr[0]).is_link_local:
+                raise ValueError('Deze URL wijst naar een intern adres.')
+    except ValueError:
+        raise
+    except OSError as e:
+        raise ValueError('Host niet bereikbaar.') from e
+
+
+def read_url(url):
+    """Fetch any public https page and return its Schema.org Recipe, if present."""
+    _public_host(url)
+    try:
+        page = fetch(url)
+    except (OSError, ValueError) as e:
+        raise ValueError('Bron niet bereikbaar. Kies een andere URL of plak zelf de tekst.') from e
+    for raw in re.findall(r'<script\b[^>]*application/ld\+json[^>]*>(.*?)</script>', page, re.I | re.S):
+        try:
+            obj = json.loads(raw)
+        except ValueError:
+            continue
+        for r in nodes(obj):
+            if 'Recipe' not in str(r.get('@type')):
+                continue
+            steps = list(instructions(r.get('recipeInstructions')))
+            if steps and r.get('recipeIngredient'):
+                data = {k: r.get(k) for k in ('name', 'recipeYield', 'recipeIngredient')}
+                data['steps'] = steps
+                if len(json.dumps(data)) <= 40000:
+                    return data
+    raise ValueError('Deze pagina bevat geen Schema.org-recept. Plak de recepttekst of gebruik Ontdek met AI.')
+
+
 def publisher_photo(page):
     """Only take the published Recipe image, never ads, generated art or arbitrary URLs."""
     if not valid_source(page):return None

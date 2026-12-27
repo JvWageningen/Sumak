@@ -16,7 +16,7 @@ const icon=k=>k?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const btn=(a,t,k='',cls='',id='',aria='')=>`<button type="button" class="${cls}" data-a="${a}" data-id="${id}" ${aria?`aria-label="${aria}"`:''}>${icon(k)}${t}</button>`
 const cats=['Breakfast','Lunch','Dinner','Side','Dessert','Component','Other']
-let db,filter='Alle',query='',portion,current,timer,draft,loading=false
+let db,filter='Alle',query='',portion,current,timer,draft,loading=false,dietary=null
 const find=id=>db.recipes.find(r=>r.id==id),logs=id=>db.cooks.filter(c=>c.recipe==id)
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
 const date=d=>new Date(d+'T12:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'})
@@ -61,7 +61,7 @@ function slide(n=0){
  cards()
 }
 function visibleRecipes(){
- return collectionRecipes().filter(r=>(filter=='Alle'||filter=='Snel'&&r.minutes<=30||filter=='Favorieten'&&r.favorite||filter==r.category)&&matches(r)&&[r.title,kitchen[r.category],...r.ingredients.map(i=>i.name)].join(' ').toLowerCase().includes(query.toLowerCase()))
+ return collectionRecipes().filter(r=>(filter=='Alle'||filter=='Snel'&&r.minutes<=30||filter=='Favorieten'&&r.favorite||filter==r.category)&&(!dietary||r.dietary?.[dietary])&&matches(r)&&[r.title,kitchen[r.category],...r.ingredients.map(i=>i.name)].join(' ').toLowerCase().includes(query.toLowerCase()))
 }
 function cards(){
  let list=visibleRecipes()
@@ -71,7 +71,8 @@ function cards(){
 }
 function library(){
  main.innerHTML=`${libraryBar()}${collectionRecipes().length?'<div class="hero"></div>':''}<div class="row spread heading"><h2>${shelf==='shared'?'Samen koken':'Mijn recepten'}</h2><div class="row"><label class="search">${icon('search')}<input type="search" aria-label="Zoek in recepten" placeholder="${innerWidth<600?'Zoeken…':'Zoek op recept of ingrediënt'}" value="${esc(query)}"></label>${btn('suggest','Verras me','spark','gold')}</div></div>
- <div class="row chips">${btn("time",filtered()?"Tijd ✓":"Tijd","settings",filtered()?"on":"")}${['Alle','Favorieten','Snel',...cats.filter(k=>db.recipes.some(r=>r.category==k))].map(k=>btn('filter',kitchen[k]||(k=='Snel'?'Binnen 30 min':k),k=='Favorieten'?'heart':k=='Snel'?'clock':'',filter==k?'on':'',k)).join('')}</div><div class="grid"></div>`
+ ${db.recent?.length?`<div class="row chips"><small>Recent gekookt</small>${db.recent.slice(0,6).map(id=>{let r=find(id);return r?btn('open',esc(r.title),'','',r.id):''}).join('')}</div>`:''}
+ <div class="row chips">${btn("time",filtered()?"Tijd ✓":"Tijd","settings",filtered()?"on":"")}${['Alle','Favorieten','Snel',...cats.filter(k=>db.recipes.some(r=>r.category==k))].map(k=>btn('filter',kitchen[k]||(k=='Snel'?'Binnen 30 min':k),k=='Favorieten'?'heart':k=='Snel'?'clock':'',filter==k?'on':'',k)).join('')}${[['vegetarian','Vegetarisch'],['vegan','Vegan'],['glutenFree','Glutenvrij'],['lactoseFree','Lactosevrij'],['spicy','Pittig']].map(([k,l])=>btn('diet',l,'',dietary===k?'on':'',k)).join('')}</div><div class="grid"></div>`
  $('.search input').oninput=e=>{query=e.target.value;cards()}
  if(collectionRecipes().length)slide();else cards()
  let hero=$('.hero')
@@ -84,8 +85,8 @@ function library(){
 const label=i=>[amount(i,portion/current.servings),i.name].filter(Boolean).join(' ')
 function detail(r){
  let history=logs(r.id)
- main.innerHTML=`<div class="stack"><div class="row spread wraprow">${btn('library','Recepten','back','bare')}<div class="row">${btn('revise','Pas aan met AI','spark','gold')}${btn('edit','Bewerken','edit')}</div></div>
- <div class="row spread wraprow cookTitle"><h1>${esc(r.title)}</h1>${btn('focus',resumeTitle(r),'chef','primary')}</div>${sharingInfo(r)}${advicePanel(r)}${lastNote(r)}${timing(r)}
+ main.innerHTML=`<div class="stack"> <div class="row spread wraprow">${btn('library','Recepten','back','bare')}<div class="row">${btn('share','Delen','','gold',r.id)}${btn('cost','Prijs','','gold',r.id)}${btn('revise','Pas aan met AI','spark','gold')}${btn('edit','Bewerken','edit')}</div></div>
+ <div class="row spread wraprow cookTitle"><h1>${esc(r.title)}</h1>${btn('focus',resumeTitle(r),'chef','primary')}</div>${r.nutrition?`<p class="meta">≈ ${r.nutrition.kcal} kcal · ${r.nutrition.protein} g eiwit · ${r.nutrition.carbs} g koolhydraten · ${r.nutrition.fat} g vet · ${r.nutrition.fiber} g vezels per persoon (schatting, ${Math.round(r.nutrition.covered*100)}% bekend)</p>`:''}${r.dietary?`<p class="meta">${[['vegetarian','Vegetarisch'],['vegan','Vegan'],['glutenFree','Glutenvrij'],['lactoseFree','Lactosevrij'],['spicy','Pittig']].filter(([k])=>r.dietary[k]).map(([,l])=>'<span class="tag">'+l+'</span>').join(' ')}</p>`:''}${sharingInfo(r)}${advicePanel(r)}${lastNote(r)}${timing(r)}
  <div class="detail"><div class="stack">${picture(r)}<section class="panel stack"><h2>Ingrediënten</h2>
  <div class="row spread">${btn('less','','minus','','','Minder personen')}<strong>${portion} pers.</strong>${btn('more','','plus','','','Meer personen')}</div>
  ${portionButton(r)}<div>${r.ingredients.map(i=>`<div class="entry row spread"><span>${esc(i.name)}</span><strong>${i.estimate?"≈ ":""}${amount(i,portion/r.servings)}</strong></div>`).join('')}</div>
@@ -214,6 +215,7 @@ document.addEventListener('click',async e=>{
  if(a=='open'){if(!find(id)?.favorite)shelf='shared';go('recipe/'+id)}
  if(a=='rotate'){slide(+id)}
  if(a=='filter'){filter=id;document.querySelectorAll('[data-a=filter]').forEach(el=>el.classList.toggle('on',el==b));cards()}
+ if(a=='diet'){dietary=dietary===id?null:id;cards()}
  if(a=='acceptEdits')$('#diffs').apply()
  if(a=='versions')await versions(current)
  if(a=='restore'&&confirm('Dit gedeelde recept voor iedereen herstellen?')){
