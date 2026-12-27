@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 (nutrition fallback)
+
+- Nutrition estimates now fall back to category profiles (oils, dairy, meat, fish, legumes, grains, vegetables, fruit, nuts, sauces, drinks, spices) for ingredients missing from the direct table, with density and per-piece defaults; response adds `direct` and `approximate` alongside `covered`. `unknown` now only lists ingredients that cannot be weighed or classified. All seed recipes reach 100% coverage.
+
 ## 2026-12-27 (features)
 
 - Nutrition estimates (`nutrition.py`) and dietary classification (`dietary.py`) computed per recipe and shown in detail view, share pages and the library filter (Vegetarisch/Vegan/Glutenvrij/Lactosevrij/Pittig). Estimates are labelled as such with coverage; no allergy guarantee.

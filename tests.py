@@ -483,6 +483,39 @@ class NewFeatures(unittest.TestCase):
         self.assertEqual(ranked[0]['matched'], ['kipfilet', 'rijst'])
         self.assertEqual(ranked[0]['missing'], ['boter'])
 
+    def test_nutrition_fallback_estimates_unlisted_ingredients(self):
+        import nutrition
+        # boerenkool (vegetable fallback), margarine 2 tbsp (fallback oil
+        # density), mandarijn by count (piece default) — none in the table.
+        recipe = {'servings': 1, 'ingredients': [
+            {'name': 'kipfilet', 'qty': 200, 'unit': 'g'},
+            {'name': 'boerenkool', 'qty': 200, 'unit': 'g'},
+            {'name': 'margarine', 'qty': 2, 'unit': 'tbsp'},
+            {'name': 'mandarijn', 'qty': 1, 'unit': ''}]}
+        estimate = nutrition.estimate(recipe)
+        self.assertIsNotNone(estimate)
+        self.assertEqual(estimate['covered'], 1.0)
+        self.assertLess(estimate['direct'], 1.0)
+        self.assertIn('boerenkool', estimate['approximate'])
+        self.assertIn('mandarijn', estimate['approximate'])
+        self.assertEqual(estimate['unknown'], [])
+        self.assertAlmostEqual(nutrition.grams_for({'name': 'mandarijn', 'qty': 2, 'unit': ''}), 120)
+        self.assertAlmostEqual(nutrition.grams_for({'name': 'margarine', 'qty': 2, 'unit': 'tbsp'}), 2 * 14.79 * 0.92, places=1)
+
+    def test_nutrition_unknown_only_for_unclassifiable(self):
+        import nutrition
+        recipe = {'servings': 1, 'ingredients': [
+            {'name': 'kipfilet', 'qty': 200, 'unit': 'g'},
+            {'name': 'onbekend ding', 'qty': 50, 'unit': 'g'}]}
+        estimate = nutrition.estimate(recipe)
+        self.assertIsNotNone(estimate)
+        self.assertEqual(estimate['covered'], 0.8)
+        self.assertEqual(estimate['unknown'], ['onbekend ding'])
+        self.assertIsNone(nutrition.estimate({'servings': 1, 'ingredients': [
+            {'name': 'onbekend ding', 'qty': 50, 'unit': 'g'}]}))
+        self.assertIsNone(nutrition.estimate({'servings': 1, 'ingredients': [
+            {'name': 'kipfilet', 'qty': None, 'unit': 'g'}]}))
+
     def test_pantry_endpoint(self):
         res = self.post({'have': 'kipfilet, rijst'}, 'pantry')
         self.assertEqual(res.status_code, 200)
