@@ -154,7 +154,8 @@ def recipe(r):
     source=discover.valid_source(r.get('source'))
     cooker=rice.schedule(checked) if r.get('riceCooker') and any(rice.is_rice(i['name']) for i in items) else None
     elapsed=sum(ph['minutes'] for ph in checked)+(cooker['headStart'] if cooker else 0)
-    return dict(**({'source':source} if source else {}),**({'riceCooker':cooker} if cooker else {}),title=clean(r['title'],150),servings=int(servings),minutes=int(number(elapsed,43200)),phases=checked,ingredients=items,estimated=bool(r.get('estimated')),
+    corrections=nutrition.validate(r.get('nutrition') if isinstance(r.get('nutrition'),list) else None)
+    return dict(**({'source':source} if source else {}),**({'riceCooker':cooker} if cooker else {}),**({'nutrition':corrections} if corrections else {}),title=clean(r['title'],150),servings=int(servings),minutes=int(number(elapsed,43200)),phases=checked,ingredients=items,estimated=bool(r.get('estimated')),
         category=r.get('category') if r.get('category') in ('Breakfast','Lunch','Dinner','Side','Dessert','Component','Other') else 'Other',
         art=r.get('art') if r.get('art') in ('aubergine','udon','komkommer') else 'plain',
         steps=[clean(s,3000) for s in r['steps']])
@@ -182,7 +183,7 @@ def change():
     db=g.db
     with db:
         db.execute('begin immediate')
-        if op in ('restore','delete','favorite','portions','cook') or (op=='save' and k):
+        if op in ('restore','delete','favorite','portions','cook','nutrition') or (op=='save' and k):
             target=accounts.visible(k)
         if op in ('save','restore'):
             if op=='restore':
@@ -197,7 +198,12 @@ def change():
             if k and p.get('scope')=='private':raise ValueError('Alle recepten zijn nu gedeeld. Vernieuw eerst de pagina.')
             if k:
                 old=db.execute('select body from recipes where id=? and version=?',(k,p['version'])).fetchone()
-                if not old or not db.execute('update recipes set body=?,version=version+1 where id=? and version=?',(body,k,p['version'])).rowcount:
+                if not old: return {'error':'Het recept is intussen gewijzigd. Vernieuw de pagina.'},409
+                if not isinstance(p.get('nutrition'),list):
+                    previous=json.loads(old['body']).get('nutrition')
+                    if previous:
+                        data=json.loads(body); data['nutrition']=previous; body=json.dumps(data)
+                if not db.execute('update recipes set body=?,version=version+1 where id=? and version=?',(body,k,p['version'])).rowcount:
                     return {'error':'Het recept is intussen gewijzigd. Vernieuw de pagina.'},409
                 db.execute('insert into revisions(recipe,version,body) values(?,?,?)',(k,p['version'],old['body']))
             else:
@@ -211,6 +217,18 @@ def change():
                 photos.queue(db,k)
             elif db.execute('select 1 from lookup where recipe=? and ticket is not null',(k,)).fetchone():
                 photos.queue(db,k)
+        elif op=='nutrition':
+            values=nutrition.validate(p.get('nutrition'))
+            names={nutrition.key(i['name']) for i in json.loads(target['body']).get('ingredients',[])}
+            values=[v for v in values if nutrition.key(v['name']) in names]
+            old=db.execute('select body from recipes where id=? and version=?',(k,p['version'])).fetchone()
+            if not old: return {'error':'Het recept is intussen gewijzigd. Vernieuw de pagina.'},409
+            data=json.loads(old['body'])
+            if values: data['nutrition']=values
+            else: data.pop('nutrition',None)
+            if not db.execute('update recipes set body=?,version=version+1 where id=? and version=?',(json.dumps(data),k,p['version'])).rowcount:
+                return {'error':'Het recept is intussen gewijzigd. Vernieuw de pagina.'},409
+            db.execute('insert into revisions(recipe,version,body) values(?,?,?)',(k,p['version'],old['body']))
         elif op=='delete':
             if target['creator']!=g.uid: return {'error':'Alleen de maker kan dit recept verwijderen.'},403
             db.execute('delete from recipes where id=?',(k,))
@@ -505,6 +523,12 @@ def revisions(key):
     accounts.visible(key)
     rows=g.db.execute('select version,body,saved from revisions where recipe=? order by version desc',(key,))
     return {'versions':[dict(version=r['version'],saved=r['saved'],recipe=legacy(json.loads(r['body']))) for r in rows]}
+
+@app.get('/api/nutrition/<int:key>')
+def recipe_nutrition(key):
+    row=g.db.execute('select body from recipes where id=?',(key,)).fetchone()
+    accounts.visible(key)
+    return nutrition.breakdown(legacy(json.loads(row['body'])))
 
 @app.post('/api/draft')
 def draft():

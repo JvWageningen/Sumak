@@ -237,36 +237,122 @@ def grams_for(item):
     return None
 
 
-def estimate(recipe):
-    """Per-serving nutrition for a legacy()-shaped recipe, or None if too sparse."""
+def key(name):
+    """Normalised name used to match manual corrections to ingredients."""
+    return _text(name).strip()
+
+
+def _num(value, limit, label):
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f'Controleer {label} bij de voedingswaarden.')
+    if not 0 <= v <= limit:
+        raise ValueError(f'Controleer {label} bij de voedingswaarden.')
+    return v
+
+
+def validate(values):
+    """Clean manual corrections for storage: [{name, grams, per100}].
+
+    `grams` may be 0 to leave an ingredient out of the estimate; `per100` is
+    (kcal, protein, carbs, fat, fiber) per 100 g. Entries without either are
+    dropped.
+    """
+    if values is None:
+        return []
+    if not isinstance(values, list):
+        raise ValueError('Controleer de voedingswaarden.')
+    out = []
+    for v in values:
+        if not isinstance(v, dict):
+            raise ValueError('Controleer de voedingswaarden.')
+        name = str(v.get('name') or '').strip()
+        if not name or len(name) > 150:
+            raise ValueError('Controleer de namen bij de voedingswaarden.')
+        grams = v.get('grams')
+        grams = None if grams in (None, '') else _num(grams, 100000, 'de grammen')
+        per100 = v.get('per100')
+        if per100 not in (None, ''):
+            if not isinstance(per100, (list, tuple)) or len(per100) != 5:
+                raise ValueError('Geef per 100 g: kcal, eiwit, koolhydraten, vet en vezels.')
+            per100 = [_num(x, 900, 'de waarden per 100 g') for x in per100]
+        else:
+            per100 = None
+        if grams is None and per100 is None:
+            continue
+        entry = dict(name=name, grams=grams)
+        if per100 is not None:
+            entry['per100'] = per100
+        out.append(entry)
+    return out
+
+
+def _corrections(recipe):
+    out = {}
+    for v in validate(recipe.get('nutrition')):
+        out[key(v['name'])] = v
+    return out
+
+
+def breakdown(recipe):
+    """Per-ingredient build-up of the nutrition estimate.
+
+    Each row carries the grams and per-100 g values actually used, where they
+    came from (`override`, `table`, `category` or None) and the contribution
+    to the recipe totals. Manual corrections in recipe['nutrition'] win over
+    the computed values.
+    """
     servings = max(1, int(recipe.get('servings') or 1))
+    corrections = _corrections(recipe)
     totals = [0.0] * 5
     direct = approximate = unknown = 0.0
-    approximate_names, unknown_names = [], []
+    rows = []
     for item in recipe.get('ingredients', []):
-        grams = grams_for(item)
-        entry = _entry(item.get('name') or '')
-        if grams is None or entry is None:
-            # Unweighed (no amount/unit/piece default) or unclassifiable:
-            # count weighed-but-unclassifiable grams as unknown weight.
+        name = item.get('name') or ''
+        text = key(name)
+        override = corrections.get(text)
+        entry = _entry(name)
+        grams = override['grams'] if override and override.get('grams') is not None else grams_for(item)
+        per100 = override.get('per100') if override and override.get('per100') else (list(entry[:5]) if entry else None)
+        source = 'override' if override and (override.get('grams') is not None or override.get('per100')) else \
+            'table' if _lookup(name) else 'category' if entry else None
+        row = dict(name=name, qty=item.get('qty'), unit=item.get('unit') or '', grams=grams, per100=per100, source=source)
+        if grams is None or per100 is None:
+            row['contribution'] = None
             if grams is not None:
                 unknown += grams
-            unknown_names.append(item.get('name', ''))
+            rows.append(row)
             continue
-        if _lookup(item.get('name') or '') is not None:
+        if source == 'table':
             direct += grams
-        else:
+        elif source == 'category':
             approximate += grams
-            approximate_names.append(item.get('name', ''))
+        elif source == 'override':
+            if _lookup(name):
+                direct += grams
+            else:
+                approximate += grams
+        share = [grams / 100 * v for v in per100]
         for j in range(5):
-            totals[j] += grams / 100 * entry[j]
+            totals[j] += share[j]
+        row['contribution'] = [round(v, 1) for v in share]
+        rows.append(row)
     weighed = direct + approximate + unknown
-    if weighed <= 0 or (direct + approximate) / weighed < 0.5:
+    covered = round((direct + approximate) / weighed, 2) if weighed > 0 else 0
+    return dict(servings=servings, rows=rows, totals=[round(t, 1) for t in totals],
+                perServing=[round(t / servings, 1) for t in totals], covered=covered,
+                direct=round(direct / weighed, 2) if weighed > 0 else 0,
+                approximate=sorted(set(r['name'] for r in rows if r['source'] == 'category')),
+                unknown=sorted(set(r['name'] for r in rows if r['contribution'] is None)))
+
+
+def estimate(recipe):
+    """Per-serving nutrition for a legacy()-shaped recipe, or None if too sparse."""
+    data = breakdown(recipe)
+    if data['covered'] < 0.5:
         return None
-    per = [round(t / servings, 1) for t in totals]
+    per = data['perServing']
     return dict(kcal=int(round(per[0])), protein=per[1], carbs=per[2], fat=per[3], fiber=per[4],
-                perServing=True, servings=servings,
-                covered=round((direct + approximate) / weighed, 2),
-                direct=round(direct / weighed, 2),
-                approximate=sorted(set(n for n in approximate_names if n))[:5],
-                unknown=sorted(set(n for n in unknown_names if n))[:5], estimated=True)
+                perServing=True, servings=data['servings'], covered=data['covered'], direct=data['direct'],
+                approximate=data['approximate'][:5], unknown=data['unknown'][:5], estimated=True)

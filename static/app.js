@@ -85,7 +85,7 @@ function library(){
 const label=i=>[amount(i,portion/current.servings),i.name].filter(Boolean).join(' ')
 function detail(r){
  let history=logs(r.id)
- main.innerHTML=`<div class="stack"> <div class="row spread wraprow">${btn('library','Recepten','back','bare')}<div class="row">${btn('share','Delen','','gold',r.id)}${btn('cost','Prijs','','gold',r.id)}${btn('revise','Pas aan met AI','spark','gold')}${btn('edit','Bewerken','edit')}</div></div>
+ main.innerHTML=`<div class="stack"> <div class="row spread wraprow">${btn('library','Recepten','back','bare')}<div class="row">${btn('share','Delen','','gold',r.id)}${btn('cost','Prijs','','gold',r.id)}${btn('nutrition','Voeding','','gold',r.id)}${btn('revise','Pas aan met AI','spark','gold')}${btn('edit','Bewerken','edit')}</div></div>
  <div class="row spread wraprow cookTitle"><h1>${esc(r.title)}</h1>${btn('focus',resumeTitle(r),'chef','primary')}</div>${r.nutrition?`<p class="meta">≈ ${r.nutrition.kcal} kcal · ${r.nutrition.protein} g eiwit · ${r.nutrition.carbs} g koolhydraten · ${r.nutrition.fat} g vet · ${r.nutrition.fiber} g vezels per persoon (schatting, ${Math.round(r.nutrition.covered*100)}% bekend)</p>`:''}${r.dietary?`<p class="meta">${[['vegetarian','Vegetarisch'],['vegan','Vegan'],['glutenFree','Glutenvrij'],['lactoseFree','Lactosevrij'],['spicy','Pittig']].filter(([k])=>r.dietary[k]).map(([,l])=>'<span class="tag">'+l+'</span>').join(' ')}</p>`:''}${sharingInfo(r)}${advicePanel(r)}${lastNote(r)}${timing(r)}
  <div class="detail"><div class="stack">${picture(r)}<section class="panel stack"><h2>Ingrediënten</h2>
  <div class="row spread">${btn('less','','minus','','','Minder personen')}<strong>${portion} pers.</strong>${btn('more','','plus','','','Meer personen')}</div>

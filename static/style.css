@@ -49,6 +49,10 @@ h2{font-size:31px;letter-spacing:-.7px}h3{font-size:24px;letter-spacing:-.5px}
 .detail{display:grid;grid-template-columns:1fr 1.45fr;gap:24px;align-items:start}
 .detail img{width:100%;border-radius:16px}
 .entry{padding:14px 0;border-bottom:1px solid #e6e8df;overflow-wrap:anywhere}
+.nutri{padding:12px 0;border-bottom:1px solid #e6e8df}
+.nutriGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}
+.nutriGrid label{font-size:13px}
+@media(max-width:500px){.nutriGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .entry:last-child{border:0}
 .tick{cursor:pointer;overflow-wrap:anywhere}
 input[type=checkbox]{width:21px;height:21px;accent-color:var(--pine);flex-shrink:0}

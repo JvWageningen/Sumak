@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Per-recipe nutrition breakdown view: a "Voeding" button in the recipe detail opens the build-up of the estimate per ingredient (grams, values per 100 g, contribution, source: manual/table/category estimate), with live totals. Grams and per-100 g values are editable; corrections are stored on the recipe (`nutrition` field), used by the estimate, survive later recipe edits, and can be reset. Covered by `nutrition.breakdown` / `nutrition.validate`, `GET /api/nutrition/<id>` and `POST /api/change` op `nutrition`.
 - Added local verification and a review checklist (template adoption).
 
 ## 2026-12-27 (nutrition fallback)

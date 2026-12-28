@@ -233,9 +233,52 @@ function reviewProducts(result,adding=false){
  })
 }
 
+async function nutritionDialog(id){
+ let data=await api('nutrition/'+id)
+ const num=v=>v==null||v===''?'':String(v)
+ const fields=[['grams','Grammen'],['kcal','kcal / 100 g'],['protein','Eiwit / 100 g'],['carbs','Koolhydraten / 100 g'],['fat','Vet / 100 g'],['fiber','Vezels / 100 g']]
+ let rows=data.rows.map((row,i)=>{
+  let p=row.per100||[]
+  let inputs=fields.map(([k,label])=>`<label>${label}<input type="number" min="0" step="any" name="n_${i}_${k}" value="${num(k==='grams'?row.grams:p[['kcal','protein','carbs','fat','fiber'].indexOf(k)])}"></label>`).join('')
+  let source={override:'handmatig',table:'tabel',category:'categorie-schatting'}[row.source]||'onbekend'
+  return `<div class="nutri"><div class="row spread"><strong>${esc(row.name)}</strong><small>${source}</small></div><div class="nutriGrid">${inputs}</div><small>Bijdrage: <span data-contrib>${row.contribution?row.contribution[0]+' kcal · '+row.contribution[1]+' g eiwit':''}</span></small></div>`}).join('')
+ modal('Voedingswaarde',`<form id="nutritionForm" class="stack">
+ <p>Schatting voor ${data.servings} pers. · ${Math.round(data.covered*100)}% bekend. Pas grammen en/of de waarden per 100 g aan; een leeg veld gebruikt de automatische berekening.</p>
+ ${rows}<p id="nutriTotals"></p>
+ <div class="row spread">${btn('nutritionReset','Wis handmatige correcties','','bare',id)}<button class="primary">Opslaan</button></div></form>`)
+ const f=dialog.querySelector('#nutritionForm')
+ f.nutriId=id; f.nutriRows=data.rows.map(r=>({name:r.name,grams:r.grams,per100:r.per100}))
+ const calc=()=>{
+  let totals=[0,0,0,0,0]
+  data.rows.forEach((row,i)=>{
+   let grams=parseFloat(f.elements['n_'+i+'_grams'].value)
+   let per100=['kcal','protein','carbs','fat','fiber'].map(k=>parseFloat(f.elements['n_'+i+'_'+k].value))
+   let el=f.querySelectorAll('.nutri')[i].querySelector('[data-contrib]')
+   if(isFinite(grams)&&per100.every(isFinite)){
+    let share=per100.map(v=>grams/100*v); share.forEach((v,j)=>totals[j]+=v)
+    el.textContent=share[0].toFixed(0)+' kcal · '+share[1].toFixed(1)+' g eiwit'
+   }else el.textContent='—'
+  })
+  let per=totals.map(v=>v/data.servings)
+  let el=document.getElementById('nutriTotals')
+  if(el)el.textContent=`Totaal: ${totals[0].toFixed(0)} kcal · ${totals[1].toFixed(1)} g eiwit · ${totals[2].toFixed(1)} g koolhydraten · ${totals[3].toFixed(1)} g vet · ${totals[4].toFixed(1)} g vezels — per persoon: ${per[0].toFixed(0)} kcal · ${per[1].toFixed(1)} g eiwit · ${per[2].toFixed(1)} g koolhydraten · ${per[3].toFixed(1)} g vet · ${per[4].toFixed(1)} g vezels`
+ }
+ f.querySelectorAll('input').forEach(inp=>inp.addEventListener('input',calc));calc()
+}
 async function extraSubmit(f,d,submit){
  const selected=k=>new FormData(f).getAll(k).map(Number)
- if(f.id=='urlImport'){
+ if(f.id=='nutritionForm'){
+  let values=f.nutriRows.map((row,i)=>{
+   let grams=f.elements['n_'+i+'_grams'].value
+   let per100=['kcal','protein','carbs','fat','fiber'].map(k=>f.elements['n_'+i+'_'+k].value)
+   if(per100.some(v=>v!=='')&&per100.some(v=>v===''))throw Error('Vul alle vijf waarden per 100 g in of laat ze leeg.')
+   let changed=(grams==='' ? null : Number(grams))!==row.grams || per100.some((v,j)=>(v==='' ? null : Number(v))!==(row.per100?.[j] ?? null))
+   if(!changed)return null
+   return {name:row.name,grams:grams==='' ? null : Number(grams),...(per100.some(v=>v!=='') ? {per100:per100.map(Number)} : {})}
+  }).filter(Boolean)
+  await change('nutrition',f.nutriId,{version:find(f.nutriId).version,nutrition:values})
+  notice(values.length?'Voedingswaarden opgeslagen':'Geen wijzigingen')
+ }else if(f.id=='urlImport'){
   let result=await api('draft',{provider:db.provider,mode:'url',source:d.source,text:''})
   if(dialog.open&&f.isConnected)editor(result)
  }else if(f.id=='pantrySearch'){
@@ -272,6 +315,8 @@ async function extraSubmit(f,d,submit){
  }
 }
 async function extraClick(a,id,b){
+ if(a=='nutrition')await nutritionDialog(+id)
+ if(a=='nutritionReset'&&confirm('Alle handmatige voedingscorrecties voor dit recept wissen?')){await change('nutrition',+id,{version:find(id).version,nutrition:[]});notice('Handmatige correcties gewist')}
  if(a=='export'){
   let data=await api('export')
   let url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))

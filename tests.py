@@ -516,6 +516,61 @@ class NewFeatures(unittest.TestCase):
         self.assertIsNone(nutrition.estimate({'servings': 1, 'ingredients': [
             {'name': 'kipfilet', 'qty': None, 'unit': 'g'}]}))
 
+    def test_nutrition_corrections_override_estimate(self):
+        import nutrition
+        recipe = {'servings': 1, 'ingredients': [{'name': 'kipfilet', 'qty': 200, 'unit': 'g'}]}
+        baseline = nutrition.estimate(recipe)
+        corrected = dict(recipe, nutrition=[{'name': 'kipfilet', 'grams': 200, 'per100': [100, 20, 0, 0, 0]}])
+        data = nutrition.breakdown(corrected)
+        self.assertEqual(data['rows'][0]['source'], 'override')
+        self.assertEqual(data['rows'][0]['per100'], [100, 20, 0, 0, 0])
+        self.assertEqual(data['rows'][0]['contribution'], [200, 40, 0, 0, 0])
+        estimate = nutrition.estimate(corrected)
+        self.assertEqual((estimate['kcal'], estimate['protein']), (200, 40))
+        self.assertNotEqual(estimate['kcal'], baseline['kcal'])
+        excluded = nutrition.breakdown(dict(recipe, ingredients=[
+            {'name': 'kipfilet', 'qty': 200, 'unit': 'g'}, {'name': 'rijst', 'qty': 200, 'unit': 'g'}],
+            nutrition=[{'name': 'kipfilet', 'grams': 0}]))
+        self.assertEqual(excluded['rows'][0]['contribution'], [0, 0, 0, 0, 0])
+
+    def test_nutrition_validate(self):
+        import nutrition
+        self.assertEqual(nutrition.validate(None), [])
+        self.assertEqual(nutrition.validate([{'name': 'zout'}]), [])
+        self.assertEqual(nutrition.validate([{'name': 'zout', 'grams': 0}]), [{'name': 'zout', 'grams': 0}])
+        with self.assertRaises(ValueError): nutrition.validate({'name': 'zout'})
+        with self.assertRaises(ValueError): nutrition.validate([{'name': 'kip', 'per100': [1, 2, 3]}])
+        with self.assertRaises(ValueError): nutrition.validate([{'name': 'kip', 'grams': -1}])
+
+    def test_nutrition_endpoint_and_change_op(self):
+        recipe = self.recipe
+        res = self.client.get('/api/nutrition/' + str(recipe['id']))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json['servings'], recipe['servings'])
+        self.assertEqual(len(res.json['rows']), len(recipe['ingredients']))
+        name = recipe['ingredients'][0]['name']
+        bad = self.post({'op': 'nutrition', 'id': recipe['id'], 'version': recipe['version'] + 99,
+                         'nutrition': [{'name': name, 'grams': 123}]}, 'change')
+        self.assertEqual(bad.status_code, 409)
+        res = self.post({'op': 'nutrition', 'id': recipe['id'], 'version': recipe['version'],
+                         'nutrition': [{'name': name, 'grams': 123, 'per100': [100, 1, 2, 3, 4]},
+                                       {'name': 'niet in dit recept', 'grams': 10}]}, 'change')
+        self.assertEqual(res.status_code, 200)
+        row = self.client.get('/api/nutrition/' + str(recipe['id'])).json['rows'][0]
+        self.assertEqual((row['grams'], row['source']), (123, 'override'))
+        self.assertEqual(row['per100'], [100, 1, 2, 3, 4])
+
+    def test_nutrition_corrections_survive_recipe_save(self):
+        sample = dict(title='Voedingstest', category='Dinner', servings=2,
+                      ingredients=[dict(name='kaas', qty=80, unit='g', grams=None)],
+                      phases=[dict(kind='cook', minutes=10, steps=['Smelt de kaas.'])], op='save')
+        saved = self.post(sample, 'change').json['recipes'][0]
+        saved = self.post({'op': 'nutrition', 'id': saved['id'], 'version': saved['version'],
+                   'nutrition': [{'name': 'kaas', 'per100': [400, 25, 1, 33, 0]}]}, 'change').json['recipes'][0]
+        saved = self.post(dict(saved, op='save', id=saved['id'], title='Voedingstest gewijzigd'), 'change').json['recipes'][0]
+        row = self.client.get('/api/nutrition/' + str(saved['id'])).json['rows'][0]
+        self.assertEqual((row['source'], row['per100']), ('override', [400, 25, 1, 33, 0]))
+
     def test_pantry_endpoint(self):
         res = self.post({'have': 'kipfilet, rijst'}, 'pantry')
         self.assertEqual(res.status_code, 200)
